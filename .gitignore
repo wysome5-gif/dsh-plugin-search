@@ -1,0 +1,7 @@
+node_modules/
+lib/*.map
+pnpm-lock.yaml
+package-lock.json
+*.tgz
+.DS_Store
+*.log

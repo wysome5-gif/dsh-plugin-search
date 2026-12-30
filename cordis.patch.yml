@@ -1,0 +1,42 @@
+# dsh-plugin-search bundle patch
+# 挂载到 DeepSeek Harness profile:
+#   dsh plugin --profile <name> add /path/to/dsh-plugin-search
+#
+# 说明：
+# - 插件仅向 ctx.web 注册 searxng（search）与 crawl4ai（fetch）两个原生 Provider，
+#   完全复用 @deepseek-ai/dsh-tool-web 的 web_search / web_fetch 工具契约与前端展示。
+# - 所有字段均支持环境变量默认值，显式配置会覆盖环境变量默认值。
+
+- insert:
+    - id: dsh-plugin-search
+      name: dsh-plugin-search
+      config:
+        # 环境变量默认值：SEARXNG_URL / CRAWL4AI_URL / CRAWL4AI_API_TOKEN / CRAWL4AI_API_TOKEN_FILE
+        searxngUrl: !!js process.env.SEARXNG_URL ?? 'http://127.0.0.1:8080'
+        crawl4aiUrl: !!js process.env.CRAWL4AI_URL ?? 'http://127.0.0.1:11235'
+        # 方式一（推荐）：从环境变量读取 Bearer Token
+        crawl4aiToken: !!js process.env.CRAWL4AI_API_TOKEN
+        # 方式二：从文件自动读取 Token（支持 ~ 展开；若使用此方式请取消注释并按需移除上面一行）
+        # crawl4aiTokenFile: '~/crawl4ai.token'
+        # 方式三：crawl4aiToken 也支持直接传入文件路径（如 '~/crawl4ai.token'）
+        # 可选 SearXNG 搜索参数：
+        # searxngLanguage: 'zh-CN'
+        # searxngCategories: 'general'
+        # searxngTimeRange: 'month'
+        searchTimeoutMs: 15000
+        fetchTimeoutMs: 30000
+        maxFetchConcurrency: 2
+        maxOutputChars: 24000
+        maxSnippetChars: 400
+        # SearXNG 缓存 TTL（秒），设为 0 可关闭缓存（也会连带作为未显式设置 fetchCacheTtlSec 时的默认值）
+        cacheTtlSec: 300
+        # Crawl4AI 缓存 TTL（秒），默认 600（10 分钟）
+        fetchCacheTtlSec: 600
+        directTextFastPath: true
+
+# 将 DSH 内置 web seam 的默认搜索与抓取 Provider 固定为 searxng 与 crawl4ai。
+# 注意：Cordis patch 会整体替换目标行的 config 对象，如需保留其它字段请一并写明。
+- id: web
+  config:
+    searchProvider: searxng
+    fetchProvider: crawl4ai
